@@ -38,6 +38,18 @@ class GitHubContentsTests(unittest.TestCase):
         self.assertEqual(captured["body"]["sha"], "oldsha")
         self.assertEqual(captured["body"]["branch"], "book-inbox")
 
+    def test_custom_commit_message_is_supported_for_task_triggers(self):
+        captured = {}
+        def opener(req, timeout=30):
+            captured["body"] = json.loads(req.data)
+            return Response({"commit": {"sha": "taskcommit"}}, 201)
+        client = GitHubContents("token", "owner/repo", opener=opener)
+        client.write_json(".gateway/tasks/" + "a" * 64 + ".json",
+                          {"task_type": "textbook_pdf"}, expected_sha=None,
+                          message="Gateway: register Feishu textbook PDF task")
+        self.assertEqual(captured["body"]["message"], "Gateway: register Feishu textbook PDF task")
+        self.assertNotIn("[skip ci]", captured["body"]["message"])
+
     def test_conflict_fails_closed(self):
         client = GitHubContents("token", "owner/repo", opener=lambda *a, **k: Response({}, 409))
         with self.assertRaises(ContentsAPIError):

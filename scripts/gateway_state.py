@@ -54,6 +54,7 @@ def record_message(
     message_id: str,
     create_time: str,
     task: dict[str, Any],
+    source: dict[str, Any] | None = None,
 ) -> bool:
     """Record once; return False for a previously recorded message."""
     key = message_key(chat_id, message_id)
@@ -65,6 +66,7 @@ def record_message(
         "task_id": task["task_id"],
         "task_type": task["task_type"],
         "status": task["status"],
+        "source": {k: v for k, v in (source or {}).items() if k in {"message_id", "msg_type", "file_key", "file_name", "text"} and v},
     }
     if len(processed) > MAX_PROCESSED:
         ordered = sorted(

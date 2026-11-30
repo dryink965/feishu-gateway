@@ -79,3 +79,12 @@ python -m unittest discover -s tests -v
 - GitHub API 只有返回 HTTP 204 才视为 dispatch 已受理；不会把受理等同于任务成功。
 
 当前只是可复用适配器，尚未接入扫描主流程，也没有对真实 Runner 发起 dispatch。在线使用前需确认 Gateway 的 `RUNNER_PAT` 对目标 Runner 具有 Actions write 权限，并增加 run_id 回查、状态回传和幂等派发记录。
+
+
+## 飞书 PDF 临时下载
+
+`scripts/feishu_files.py` 新增有界流式下载：
+- 使用 Feishu message resource API（路径与旧私有收书脚本一致）。
+- 默认 200 MiB 上限、PDF 文件头校验、SHA-256 指纹。
+- 写入随机临时文件，失败自动清理；不写入公开仓库。
+- 目前只完成模块和模拟响应测试，未接入任务扫描、私有仓库入库或 MinerU。

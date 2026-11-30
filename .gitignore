@@ -1,0 +1,35 @@
+# 内容与解析产物：本仓库不存放教材原文、译文、PDF、解析数据
+*.pdf
+*.PDF
+*.doc
+*.docx
+raw/
+source/
+textbook/
+textbooks/
+translation/
+translations/
+parsed/
+parse-output/
+output/
+
+# 密钥与凭据：本仓库不存放任何密钥
+.env
+.env.*
+*.pem
+*.key
+*.p12
+secrets.*
+secret.*
+credentials*
+token*
+*.token
+
+# 常见运行缓存
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+.DS_Store
+*.log

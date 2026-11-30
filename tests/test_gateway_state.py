@@ -42,7 +42,7 @@ class GatewayStateTests(unittest.TestCase):
 
     def test_start_time_uses_overlap_window(self):
         self.state["last_create_time"] = "1700000123456"
-        self.assertEqual(feishu_start_time_seconds(self.state), "1699999823")
+        self.assertEqual(feishu_start_time_seconds(self.state), "1700000063")
         self.assertIsNone(feishu_start_time_seconds(empty_state("x")))
 
     def test_watermark_empty_batch_does_not_change(self):

@@ -58,3 +58,12 @@ python -m unittest discover -s tests -v
 - processed 索引最多保留 5000 条，按 create_time 清理最旧记录。
 
 该模块和单元测试已提交；尚未接入在线轮询，也尚未将状态写入私有仓库。
+
+## Feishu API 与增量扫描实现
+
+- `scripts/feishu_api.py` 提供飞书认证和分页消息读取。
+- 单页最多 50 条，扫描最多 10 页；达到上限但 Feishu 仍返回 has_more 时失败关闭，禁止把不完整批次当成完整批次。
+- Feishu 查询 start_time 使用秒级时间戳，消息 create_time 为毫秒；水位回查默认回退 60 秒，覆盖同秒消息和迟到消息。
+- `scripts/github_contents.py` 使用 GitHub Contents API 读取/写入私有 JSON，并使用当前 blob SHA 作为乐观锁；冲突不自动覆盖。
+- `scripts/gateway_scan_once.py` 仅扫描用户消息并在私有仓库记录脱敏分类及必要源引用。当前只保留 message_id、msg_type、file_key、file_name，不保存消息正文。
+- 扫描脚本是手动工作流，不自动运行；只有在人工运行并验证 PAT 写权限后，才算真实持久化通过。

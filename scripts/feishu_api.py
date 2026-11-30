@@ -74,7 +74,7 @@ class FeishuClient:
         output: list[dict[str, Any]] = []
         page_token = ""
         seen_tokens: set[str] = set()
-        for _ in range(max_pages):
+        for page_index in range(max_pages):
             query = dict(params)
             if page_token:
                 query["page_token"] = page_token
@@ -87,6 +87,8 @@ class FeishuClient:
             output.extend(item for item in items if isinstance(item, dict))
             if not data.get("has_more"):
                 break
+            if page_index == max_pages - 1:
+                raise FeishuAPIError("pagination cap reached; refusing to treat an incomplete batch as complete")
             next_token = str(data.get("page_token") or "")
             if not next_token or next_token in seen_tokens:
                 raise FeishuAPIError("Feishu pagination token missing or repeated")

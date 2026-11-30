@@ -44,3 +44,17 @@ python -m unittest discover -s tests -v
 - 为两个 Runner 建立独立适配器并验证下游受理回执；
 - 状态回传和失败重试端到端测试；
 - 明确切换窗口，确认 Gateway 不会与旧轮询器同时消费消息。
+
+
+## 私有 inbox 状态模块
+
+`scripts/gateway_state.py` 已加入独立的 Gateway 状态结构：
+- 与旧 `incoming/feishu_state.json` 分离，目标文件为私有仓库中的 `incoming/gateway_state.json`。
+- chat_id 只保存 SHA-256 绑定值，不保存明文。
+- 消息以 chat_id + message_id 的 SHA-256 去重。
+- 只保存 task_id、task_type、status 和 create_time，不保存正文、附件名或 file_key。
+- 水位单调递增；空批次不前进。
+- 原子写入本地 JSON，调用方负责决定何时提交到私有仓库。
+- processed 索引最多保留 5000 条，按 create_time 清理最旧记录。
+
+该模块和单元测试已提交；尚未接入在线轮询，也尚未将状态写入私有仓库。

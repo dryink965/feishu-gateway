@@ -67,3 +67,15 @@ python -m unittest discover -s tests -v
 - `scripts/github_contents.py` 使用 GitHub Contents API 读取/写入私有 JSON，并使用当前 blob SHA 作为乐观锁；冲突不自动覆盖。
 - `scripts/gateway_scan_once.py` 仅扫描用户消息并在私有仓库记录脱敏分类及必要源引用。当前只保留 message_id、msg_type、file_key、file_name，不保存消息正文。
 - 扫描脚本是手动工作流，不自动运行；只有在人工运行并验证 PAT 写权限后，才算真实持久化通过。
+
+
+## 下游工作流分发适配器（代码已实现，尚未在线触发）
+
+`scripts/github_dispatch.py` 提供受限的 GitHub Actions workflow_dispatch 客户端：
+- 目标仓库固定为 `dryink965/textbook-translation-runner`，分支固定为 `main`。
+- 仅允许 `translate-initial.yml`、`review-translation.yml`、`build-pdf.yml` 和 `validate-chatgpt-translation.yml`。
+- 对 workflow 名称、输入字段、book_id、build_scope 和交接 SHA-256 做本地校验。
+- 不允许调用旧 Runner 的 `feishu-inbox.yml` 或任意 workflow。
+- GitHub API 只有返回 HTTP 204 才视为 dispatch 已受理；不会把受理等同于任务成功。
+
+当前只是可复用适配器，尚未接入扫描主流程，也没有对真实 Runner 发起 dispatch。在线使用前需确认 Gateway 的 `RUNNER_PAT` 对目标 Runner 具有 Actions write 权限，并增加 run_id 回查、状态回传和幂等派发记录。

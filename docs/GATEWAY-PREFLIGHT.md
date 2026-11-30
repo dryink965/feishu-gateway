@@ -1,36 +1,48 @@
-# Gateway 入口预检
+# Gateway 入口预检与上线门槛
 
-## 当前实现
+## 已验证的配置
 
-本阶段在 `gateway-poller-foundation` 分支加入了一个手动、只读的 GitHub Actions 预检：
+2026-11-30，Gateway 仓库的手动/分支触发只读预检已在 GitHub Actions 成功运行。
 
-- 使用 Gateway 仓库中的 `FEISHU_APP_ID` / `FEISHU_APP_SECRET` 申请 tenant access token。
-- 只读检出私有教材仓库 `book-inbox` 中的 `incoming/feishu_state.json`，读取已登记的飞书 chat_id。
-- 只读取该会话最近最多 20 条消息的类型计数。
-- 不下载附件、不回复飞书、不修改状态、不触发 Runner、不执行 MinerU。
-- 不启用 schedule，不与旧 Runner 的生产轮询器竞争。
+验证内容：
+- 使用 Gateway 仓库 Secrets 完成飞书 tenant_access_token 认证。
+- 通过 `RUNNER_PAT` 只读检出私有教材仓库 `book-inbox` 中的 `incoming/feishu_state.json`。
+- 成功读取配置会话最近 20 条消息。
+- 日志只输出总数、消息类型计数和 side_effects=none，不输出消息正文、文件名、chat_id、file_key 或 Token。
 
-## 需要在 feishu-gateway 仓库配置的 Secrets
+运行记录：`46433269010`。
 
-| Secret | 用途 | 最小权限/说明 |
-| --- | --- | --- |
-| `FEISHU_APP_ID` | 飞书应用身份 | 与当前机器人应用相同 |
-| `FEISHU_APP_SECRET` | 飞书应用认证 | 不得写入仓库文件 |
-| `RUNNER_PAT` | 只读检出私有教材仓库 | 仅需对 `textbook-translation-automation` 的 Contents: Read |
+## 真实消息格式只读 dry-run
 
-这些 Secrets 需要在 GitHub 仓库设置中单独配置；其他仓库的 Secrets 不会自动继承到 Gateway。
+2026-11-30，`Feishu routing dry run` 成功读取最近 50 条消息并运行分类器。
 
-## 验收标准
+聚合结果：
+- 消息类型：file 2、post 2、text 46。
+- 分类结果：textbook 3、legacy 5、unknown 42。
+- 识别原因：PDF 附件 2、明确教材意图 1、明确讲义意图 5、意图不足 42。
+- 没有下载附件、回复飞书、写状态或触发下游工作流。
 
-1. 手动运行 `Feishu gateway preflight` 成功。
-2. 日志只出现消息总数和按 msg_type 聚合的计数，不出现正文、文件名、file_key、chat_id、token 或附件 URL。
-3. 失败时不修改任何仓库状态。
-4. 在此预检通过之前，不配置 Gateway 自动轮询，不停用旧 Runner。
+运行记录：`46433379303`。
 
-## 后续接入顺序
+这些数据仅证明当前会话最近 50 条消息的格式可被读取、分类器可运行；不能证明所有历史消息均已处理，也不能证明 PDF 下载、MinerU 或 Runner 分发已完成。
 
-1. 只读盘点旧 Runner 的课程车道与私有教材收书脚本依赖。
-2. 在 Gateway 建立统一消息水位、去重和路由状态；先做 dry-run。
-3. 将 PDF 车道和讲义车道分别接入 Gateway 调度，保留既有业务处理逻辑。
-4. 对下游 dispatch、状态回传、失败重试做测试。
-5. 在明确的单入口切换窗口内，先验证 Gateway 稳定，再停止旧 Runner 中的重复轮询步骤；保留旧 Runner 的讲义处理 workflow。
+## Secrets
+
+Gateway Actions 所需 Secrets 已在本次运行中实际通过验证：
+- `FEISHU_APP_ID`
+- `FEISHU_APP_SECRET`
+- `RUNNER_PAT`
+
+不要在日志或仓库中输出其值。
+
+## 上线门槛
+
+1. 完成持久化 inbox 状态与消息水位实现，并确保与旧 `feishu_state.json` 完全隔离。
+2. 用脱敏真实消息样本扩充分类回归测试。
+3. 明确 Gateway 持久化状态的私有存储位置和 PAT 最小写权限。
+4. 实现教材附件下载、PDF 头/大小/SHA 校验、私有仓库入库和 MinerU 触发。
+5. 将讲义处理改造成 Gateway 可调用的单任务适配器，同时保留现有多轮问答体验。
+6. 为两个 Runner 实现 dispatch、run ID 对账、状态回传与失败恢复。
+7. 端到端验证成功后，安排单入口切换窗口。
+
+在以上条件满足前，不启用 Gateway 自动生产轮询，不停用旧 Runner。

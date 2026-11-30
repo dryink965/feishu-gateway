@@ -52,7 +52,7 @@ python -m unittest discover -s tests -v
 - 与旧 `incoming/feishu_state.json` 分离，目标文件为私有仓库中的 `incoming/gateway_state.json`。
 - chat_id 只保存 SHA-256 绑定值，不保存明文。
 - 消息以 chat_id + message_id 的 SHA-256 去重。
-- 只保存 task_id、task_type、status 和 create_time，不保存正文、附件名或 file_key。
+- 状态基础记录包含 task_id、task_type、status 和 create_time；在线扫描器另外在私有仓库的 source 字段保存后续处理所需的 message_id、msg_type、file_key、file_name，不保存消息正文。该元数据只进入私有教材仓库，不进入公开 Gateway 仓库或 Actions 日志。
 - 水位单调递增；空批次不前进。
 - 原子写入本地 JSON，调用方负责决定何时提交到私有仓库。
 - processed 索引最多保留 5000 条，按 create_time 清理最旧记录。

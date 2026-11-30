@@ -62,3 +62,20 @@ Gateway Actions 所需 Secrets 已在本次运行中实际通过验证：
 - 空闲轮询不产生无意义的状态提交。
 
 本扫描只写私有状态，不下载附件、不回复飞书、不派发 Runner。需要先通过手动运行验证 PAT 对私有教材仓库 Contents 的写权限，不能根据此前只读检出成功推断写权限。
+
+
+## 首次持久化扫描验证（2026-11-30）
+
+为避免合并到默认分支，仅在 `gateway-poller-foundation` 分支临时增加了对 `scripts/gateway_scan_once.py` 变更的 push 触发。该触发没有 schedule，也不影响旧 Runner。
+
+真实运行结果：
+- Gateway 成功读取 Feishu 消息：52 条。
+- 识别并登记新用户消息：4 条（textbook 2、unknown 2）。
+- 使用 `RUNNER_PAT` 成功创建私有仓库 `incoming/gateway_state.json`。
+- 私有状态提交 SHA：`9369433f428bd18a8dff38dff0dc220ce4163c6e`。
+- 没有下载附件、回复飞书或触发下游 Runner。
+- 该运行证明 Gateway PAT 对私有教材仓库 `book-inbox` 的 Contents 写入权限可用。
+
+本次扫描的 52 条是该次 Feishu API 查询实际返回的消息数；不能据此声称已遍历全部历史消息。后续增量扫描依赖已保存的水位与重叠窗口。
+
+同一批次中，测试工作流已通过，预检与只读 dry-run 也通过。当前临时 push 触发仍只存在于功能分支；合并前应将其移除或改为纯手动触发，避免每次修改扫描脚本都自动运行一次在线扫描。

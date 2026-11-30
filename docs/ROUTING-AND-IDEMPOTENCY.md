@@ -88,3 +88,14 @@ python -m unittest discover -s tests -v
 - 默认 200 MiB 上限、PDF 文件头校验、SHA-256 指纹。
 - 写入随机临时文件，失败自动清理；不写入公开仓库。
 - 目前只完成模块和模拟响应测试，未接入任务扫描、私有仓库入库或 MinerU。
+
+
+## 旧讲义入口兼容协议
+
+新增 `scripts/legacy_course_protocol.py`，把旧 `feishu_course_intake.py` 的两步交互抽成纯状态机：
+1. B站链接或支持的音视频文件 → 询问“课程名 讲次名”；
+2. 接收两段名称（`#` 表示自动）→ 询问标题；
+3. 接收标题（`#` 表示自动）→ 生成调用 `course-notes-bilibili.yml` 所需的 workflow/ref/inputs；
+4. 新来源可覆盖尚未完成的 pending；无关消息保持 pending 不变。
+
+该模块不联网、不读写 GitHub 状态、不回复飞书、不触发工作流。它是协议兼容层和单元测试基础，不代表 Gateway 已接管旧讲义入口。旧 `feishu-inbox.yml` 与 `feishu_course_intake.py` 仍是当前实际生产入口；Gateway 讲义轮询和状态迁移尚未启用，避免双重回复和旧 pending 状态竞争。

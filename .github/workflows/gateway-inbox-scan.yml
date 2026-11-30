@@ -2,6 +2,12 @@ name: Gateway inbox scan (manual)
 
 # Explicitly manual while downstream adapters and cutover tests are incomplete.
 on:
+  # Temporary branch-only validation: lets the first scanner run without merging
+  # this workflow into the default branch. Any later scanner-code change re-runs it.
+  push:
+    branches: [gateway-poller-foundation]
+    paths:
+      - "scripts/gateway_scan_once.py"
   workflow_dispatch:
 
 permissions:

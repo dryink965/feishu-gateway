@@ -84,6 +84,14 @@ def advance_watermark(state: dict[str, Any], messages: list[dict[str, Any]]) -> 
         state["last_create_time"] = str(newest)
 
 
+def feishu_start_time_seconds(state: dict[str, Any], overlap_seconds: int = 60) -> str | None:
+    """Return a conservative Feishu start_time with overlap for late arrivals."""
+    watermark = int(state.get("last_create_time", "0"))
+    if watermark <= 0:
+        return None
+    return str(max(0, watermark // 1000 - max(0, overlap_seconds)))
+
+
 def save_state_atomic(path: Path, state: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, name = tempfile.mkstemp(prefix=path.name + ".", dir=str(path.parent))

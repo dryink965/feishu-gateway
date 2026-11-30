@@ -1,0 +1,34 @@
+name: Gateway inbox scan (manual)
+
+# Explicitly manual while downstream adapters and cutover tests are incomplete.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gateway-inbox-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: dryink965/textbook-translation-automation
+          ref: book-inbox
+          token: ${{ secrets.RUNNER_PAT }}
+          path: private-textbook-data
+          sparse-checkout: incoming/feishu_state.json
+          sparse-checkout-cone-mode: false
+      - name: Scan and persist sanitized Gateway inbox state
+        env:
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          RUNNER_PAT: ${{ secrets.RUNNER_PAT }}
+          FEISHU_STATE_FILE: private-textbook-data/incoming/feishu_state.json
+        run: python3 scripts/gateway_scan_once.py

@@ -46,3 +46,19 @@ Gateway Actions 所需 Secrets 已在本次运行中实际通过验证：
 7. 端到端验证成功后，安排单入口切换窗口。
 
 在以上条件满足前，不启用 Gateway 自动生产轮询，不停用旧 Runner。
+
+## Gateway 增量扫描（手动，尚未生产启用）
+
+新增 `gateway-inbox-scan.yml`，仅支持 workflow_dispatch，不配置 schedule。
+
+`scripts/gateway_scan_once.py` 当前行为：
+- 读取旧私有 `incoming/feishu_state.json` 中的 chat_id（不打印）。
+- 读取独立私有状态 `incoming/gateway_state.json`。
+- 按 create_time 水位回读，保留 60 秒重叠窗口。
+- 使用有页数上限的分页读取；页数上限内仍有下一页时直接失败，不推进水位。
+- 只处理用户消息，按消息 ID 哈希幂等登记。
+- 私有状态中保留后续适配所需的 message_id、msg_type、file_key、file_name；不保存消息正文。
+- 状态写入通过 GitHub Contents API 的 blob SHA 做乐观并发控制；遇到冲突直接失败，不覆盖。
+- 空闲轮询不产生无意义的状态提交。
+
+本扫描只写私有状态，不下载附件、不回复飞书、不派发 Runner。需要先通过手动运行验证 PAT 对私有教材仓库 Contents 的写权限，不能根据此前只读检出成功推断写权限。

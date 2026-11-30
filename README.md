@@ -47,3 +47,4 @@
 - [ChatGPT 章节译文交接协议](docs/CHATGPT-TRANSLATION-HANDOFF.md)
 - [部署与 Secrets 配置](docs/DEPLOYMENT.md)
 - [Gateway 入口预检与上线门槛](docs/GATEWAY-PREFLIGHT.md)
+- [路由分类与幂等规则](docs/ROUTING-AND-IDEMPOTENCY.md)

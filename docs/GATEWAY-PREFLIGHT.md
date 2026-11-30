@@ -66,7 +66,7 @@ Gateway Actions 所需 Secrets 已在本次运行中实际通过验证：
 
 ## 首次持久化扫描验证（2026-11-30）
 
-为避免合并到默认分支，仅在 `gateway-poller-foundation` 分支临时增加了对 `scripts/gateway_scan_once.py` 变更的 push 触发。该触发没有 schedule，也不影响旧 Runner。
+为避免合并到默认分支，曾在 `gateway-poller-foundation` 分支临时增加 push 触发以完成首次验证。验证成功后已移除该 push 触发，扫描工作流现已恢复为仅 `workflow_dispatch`，没有 schedule。
 
 真实运行结果：
 - Gateway 成功读取 Feishu 消息：52 条。
@@ -78,4 +78,16 @@ Gateway Actions 所需 Secrets 已在本次运行中实际通过验证：
 
 本次扫描的 52 条是该次 Feishu API 查询实际返回的消息数；不能据此声称已遍历全部历史消息。后续增量扫描依赖已保存的水位与重叠窗口。
 
-同一批次中，测试工作流已通过，预检与只读 dry-run 也通过。当前临时 push 触发仍只存在于功能分支；合并前应将其移除或改为纯手动触发，避免每次修改扫描脚本都自动运行一次在线扫描。
+同一批次中，测试工作流已通过，预检与只读 dry-run 也通过。首次验证用的临时 push 触发已移除；当前扫描工作流仅手动触发。
+
+
+## PDF 临时下载模块（未接入生产链）
+
+新增 `scripts/feishu_files.py`：
+- 使用已由旧私有收书脚本验证过的 Feishu message resource API 路径。
+- 下载到 Gateway Runner 的临时目录，不写入公开仓库。
+- 流式读取，默认上限 200 MiB；校验 PDF 文件头并计算 SHA-256。
+- 使用随机临时文件名，失败时清理残留文件。
+- 返回临时路径、字节数和 SHA-256，后续适配器必须负责安全传输及清理。
+
+该模块目前有模拟响应单元测试；尚未对真实飞书附件执行下载，也未连接私有仓库入库或 MinerU。不能把它视为完整教材收书链。

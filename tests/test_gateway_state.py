@@ -45,6 +45,16 @@ class GatewayStateTests(unittest.TestCase):
         self.assertEqual(feishu_start_time_seconds(self.state), "1700000063")
         self.assertIsNone(feishu_start_time_seconds(empty_state("x")))
 
+    def test_source_metadata_is_private_and_allowlisted(self):
+        record_message(
+            self.state, self.chat, "m-source", "200", self.task,
+            source={"message_id": "m-source", "file_key": "key-secret", "file_name": "book.pdf", "unexpected": "drop"},
+        )
+        item = next(iter(self.state["processed"].values()))
+        self.assertEqual(item["source"]["message_id"], "m-source")
+        self.assertEqual(item["source"]["file_key"], "key-secret")
+        self.assertNotIn("unexpected", item["source"])
+
     def test_watermark_empty_batch_does_not_change(self):
         advance_watermark(self.state, [])
         self.assertEqual(self.state["last_create_time"], "0")

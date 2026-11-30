@@ -27,6 +27,17 @@ GATEWAY_STATE_PATH = "incoming/gateway_state.json"
 MAX_PAGES = 10
 
 
+def message_content(message: dict) -> dict:
+    raw = (message.get("body") or {}).get("content", "{}")
+    if isinstance(raw, dict):
+        return raw
+    try:
+        value = json.loads(raw or "{}")
+        return value if isinstance(value, dict) else {}
+    except (TypeError, json.JSONDecodeError):
+        return {}
+
+
 def main() -> int:
     app_id = os.environ.get("FEISHU_APP_ID", "").strip()
     app_secret = os.environ.get("FEISHU_APP_SECRET", "").strip()
@@ -61,6 +72,7 @@ def main() -> int:
         envelope = classify(message)
         route = envelope["task_type"]
         route_counts[route] = route_counts.get(route, 0) + 1
+        content = message_content(message)
         if record_message(
             state,
             chat_id,
@@ -70,32 +82,8 @@ def main() -> int:
             source={
                 "message_id": str(message.get("message_id", "")),
                 "msg_type": str(message.get("msg_type", "")),
-                "file_key": str((message.get("body") or {}).get("content", "{}") if isinstance((message.get("body") or {}).get("content"), dict) else json.loads((message.get("body") or {}).get("content", "{}") or "{}").get("file_key", "")),
-                "file_name": str((message.get("body") or {}).get("content", "{}") if isinstance((message.get("body") or {}).get("content"), dict) else json.loads((message.get("body") or {}).get("content", "{}") or "{}").get("file_name", "")),
+                "file_key": str(content.get("file_key", "")),
+                "file_name": str(content.get("file_name", "")),
             },
         ):
             new_count += 1
-
-    # This watermark advances only after all pages were fetched and all user
-    # messages were classified. A 60-second overlap catches same-second/late items.
-    advance_watermark(state, messages)
-    from datetime import datetime, timezone
-    state["updated_at"] = datetime.now(timezone.utc).isoformat()
-    commit_sha = storage.write_json(GATEWAY_STATE_PATH, state, expected_sha=state_sha)
-
-    print("scan=success")
-    print(f"messages_fetched={len(messages)}")
-    print(f"new_user_messages_recorded={new_count}")
-    print(f"watermark_ms={state['last_create_time']}")
-    print("classification_counts=" + json.dumps(route_counts, sort_keys=True))
-    print(f"state_commit_sha={commit_sha or 'unchanged'}")
-    print("side_effects=private_state_write_only")
-    return 0
-
-
-if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except Exception as exc:
-        print(f"scan=failed error={type(exc).__name__}")
-        raise SystemExit(1)

@@ -42,4 +42,5 @@
 
 - [系统架构](docs/ARCHITECTURE.md)
 - [任务协议（草案）](docs/TASK-PROTOCOL.md)
+- [ChatGPT 章节译文交接协议](docs/CHATGPT-TRANSLATION-HANDOFF.md)
 - [部署与 Secrets 配置](docs/DEPLOYMENT.md)

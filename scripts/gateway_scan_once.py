@@ -67,6 +67,12 @@ def main() -> int:
             str(message["message_id"]),
             str(message.get("create_time", "0")),
             envelope,
+            source={
+                "message_id": str(message.get("message_id", "")),
+                "msg_type": str(message.get("msg_type", "")),
+                "file_key": str((message.get("body") or {}).get("content", "{}") if isinstance((message.get("body") or {}).get("content"), dict) else json.loads((message.get("body") or {}).get("content", "{}") or "{}").get("file_key", "")),
+                "file_name": str((message.get("body") or {}).get("content", "{}") if isinstance((message.get("body") or {}).get("content"), dict) else json.loads((message.get("body") or {}).get("content", "{}") or "{}").get("file_name", "")),
+            },
         ):
             new_count += 1
 

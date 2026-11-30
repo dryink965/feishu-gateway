@@ -91,3 +91,25 @@ Gateway Actions 所需 Secrets 已在本次运行中实际通过验证：
 - 返回临时路径、字节数和 SHA-256，后续适配器必须负责安全传输及清理。
 
 该模块目前有模拟响应单元测试；尚未对真实飞书附件执行下载，也未连接私有仓库入库或 MinerU。不能把它视为完整教材收书链。
+
+
+## PDF 入库链路（代码已接通，尚未用真实新 PDF 验证）
+
+Gateway 扫描器现在会对满足全部条件的消息创建私有任务文件：
+- 消息来自用户，分类结果为 textbook；
+- 消息类型为 file；
+- 文件名以 .pdf 结尾且包含 file_key；
+- 任务 ID 使用完整 SHA-256 幂等键，book_id 从文件名安全生成。
+
+任务写入私有教材仓库 `.gateway/tasks/<sha256>.json`，使用专用提交消息触发私有仓库 `gateway-textbook-intake.yml`。该工作流只监听 `.gateway/tasks/*.json`；处理结果写到 `.gateway/results/`，不会递归触发自身。
+
+私有处理脚本负责：
+- 飞书鉴权和按 message_id/file_key 下载；
+- 200 MiB 限制、PDF 文件头和 SHA-256 校验；
+- 与已有原始 PDF 内容查重；
+- 将原 PDF 保存在 Runner 临时工作区的 `books/<book-id>/original/source.pdf`（该路径受 .gitignore 保护，不会提交）；
+- 调用现有 MinerU 解析脚本；
+- 将解析结果、manifest 和任务结果提交到私有 `book-inbox`；
+- 通过飞书回复收书/解析状态。
+
+注意：目前已完成代码连接和 Gateway 侧任务构造测试，但没有真实 PDF 新任务触发该私有工作流，也没有端到端验证 MinerU。原有 `feishu-inbox.yml` 仍保持运行，Gateway 不会因此自动切换或关闭旧入口。

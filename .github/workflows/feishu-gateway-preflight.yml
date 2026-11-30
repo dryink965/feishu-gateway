@@ -1,0 +1,38 @@
+name: Feishu gateway preflight
+
+# Read-only validation only. This workflow does not poll continuously and does
+# not compete with the current production poller in pipeline-runner.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: feishu-gateway-preflight
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out gateway
+        uses: actions/checkout@v4
+
+      - name: Check out private textbook state (read-only)
+        uses: actions/checkout@v4
+        with:
+          repository: dryink965/textbook-translation-automation
+          ref: book-inbox
+          token: ${{ secrets.RUNNER_PAT }}
+          path: private-textbook-data
+          sparse-checkout: incoming/feishu_state.json
+          sparse-checkout-cone-mode: false
+
+      - name: Verify Feishu access without side effects
+        env:
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_STATE_FILE: private-textbook-data/incoming/feishu_state.json
+        run: python3 scripts/feishu_preflight.py

@@ -99,3 +99,12 @@ python -m unittest discover -s tests -v
 4. 新来源可覆盖尚未完成的 pending；无关消息保持 pending 不变。
 
 该模块不联网、不读写 GitHub 状态、不回复飞书、不触发工作流。它是协议兼容层和单元测试基础，不代表 Gateway 已接管旧讲义入口。旧 `feishu-inbox.yml` 与 `feishu_course_intake.py` 仍是当前实际生产入口；Gateway 讲义轮询和状态迁移尚未启用，避免双重回复和旧 pending 状态竞争。
+
+
+## 旧讲义状态迁移边界
+
+旧讲义会话的权威状态当前仍在私有 `dryink965/course-notes-inbox` 的 `incoming/feishu_course_state.json`。Gateway 新增 `scripts/legacy_course_state.py`，用于校验并生成独立状态快照；它保留原 chat_id、毫秒 watermark 和完整 pending（包括 q1/q2、B站/录音来源字段），不联网、不写仓库。
+
+Gateway 未来状态文件必须放在 course-notes-inbox 私有仓库的独立路径，不能复用教材仓库的 `incoming/gateway_state.json`。目前尚未配置或验证 Gateway 对该仓库的写权限，也没有启用状态快照写入、飞书回复或旧工作流 dispatch。旧 poller 仍是唯一活动处理者；在具备单一消费者切换/回滚方案前，不可并行启用 Gateway 讲义处理。
+
+旧工作流 `course-notes-bilibili.yml` 的实际 dispatch inputs 已核对为：`bilibili_url`、`course`、`lecture`、`course_name`、`lecture_title`、`feishu_message_id`、`feishu_file_key`、`feishu_file_name`，均为可选字符串。Gateway 协议适配器生成的参数需按来源选择 B站或飞书录音字段；尚未执行真实 dispatch。

@@ -30,6 +30,39 @@ PRIVATE_REPO = "dryink965/textbook-translation-automation"
 STATE_BRANCH = "book-inbox"
 GATEWAY_STATE_PATH = "incoming/gateway_state.json"
 MAX_PAGES = 10
+TASKS_DIR = ".gateway/tasks"
+
+
+def safe_book_id(file_name: str, fallback: str) -> str:
+    stem = file_name.rsplit("/", 1)[-1].rsplit(".", 1)[0].lower()
+    slug = "".join(ch if ch.isalnum() else "-" for ch in stem)
+    while "--" in slug:
+        slug = slug.replace("--", "-")
+    slug = slug.strip("-")
+    if 2 <= len(slug) <= 60:
+        return slug
+    return "book-" + fallback[:8]
+
+
+def build_pdf_task(message: dict, envelope: dict, content: dict) -> dict | None:
+    file_name = str(content.get("file_name", "")).strip()
+    file_key = str(content.get("file_key", "")).strip()
+    if (envelope.get("task_type") != "textbook" or message.get("msg_type") != "file"
+            or not file_name.lower().endswith(".pdf") or not file_key):
+        return None
+    idem = str(envelope.get("idempotency_key", ""))
+    if len(idem) != 64 or any(ch not in "0123456789abcdef" for ch in idem):
+        raise ValueError("invalid idempotency key for PDF task")
+    return {
+        "schema_version": 1,
+        "task_id": idem,
+        "idempotency_key": idem,
+        "task_type": "textbook_pdf",
+        "book_id": safe_book_id(file_name, idem),
+        "message_id": str(message["message_id"]),
+        "file_key": file_key,
+        "file_name": file_name[:240],
+    }
 
 
 def message_content(message: dict) -> dict:
@@ -88,6 +121,7 @@ def main() -> int:
 
     new_count = 0
     route_counts: dict[str, int] = {}
+    pdf_tasks: dict[str, dict] = {}
     # Validate the entire batch before mutating local state. A malformed item
     # must not be silently skipped while the watermark advances past it.
     for message in messages:
@@ -101,11 +135,8 @@ def main() -> int:
         route_counts[route] = route_counts.get(route, 0) + 1
         content = message_content(message)
         if record_message(
-            state,
-            chat_id,
-            str(message["message_id"]),
-            str(validated_message_timestamp(message)),
-            envelope,
+            state, chat_id, str(message["message_id"]),
+            str(validated_message_timestamp(message)), envelope,
             source={
                 "message_id": str(message.get("message_id", "")),
                 "msg_type": str(message.get("msg_type", "")),
@@ -114,6 +145,24 @@ def main() -> int:
             },
         ):
             new_count += 1
+        pdf_task = build_pdf_task(message, envelope, content)
+        if pdf_task:
+            pdf_tasks[pdf_task["task_id"]] = pdf_task
+
+    # Register immutable PDF task envelopes in the private repository. The
+    # dedicated push-triggered workflow watches only .gateway/tasks/*.json.
+    registered_tasks = 0
+    for task_id, task in pdf_tasks.items():
+        task_path = f"{TASKS_DIR}/{task_id}.json"
+        existing, existing_sha = storage.read_json(task_path)
+        if existing is None:
+            storage.write_json(
+                task_path, task, expected_sha=None,
+                message="Gateway: register Feishu textbook PDF task",
+            )
+            registered_tasks += 1
+        elif existing.get("idempotency_key") != task_id:
+            raise RuntimeError("Gateway task path collision; refusing overwrite")
 
 
     previous_watermark = str(state.get("last_create_time", "0"))
@@ -128,6 +177,7 @@ def main() -> int:
     print("scan=success")
     print(f"messages_fetched={len(messages)}")
     print(f"new_user_messages_recorded={new_count}")
+    print(f"textbook_pdf_tasks_registered={registered_tasks}")
     print(f"watermark_ms={state['last_create_time']}")
     print("classification_counts=" + json.dumps(route_counts, sort_keys=True))
     print(f"state_commit_sha={commit_sha or 'unchanged'}")

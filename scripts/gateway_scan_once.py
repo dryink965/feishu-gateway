@@ -28,7 +28,10 @@ MAX_PAGES = 10
 
 
 def message_content(message: dict) -> dict:
-    raw = (message.get("body") or {}).get("content", "{}")
+    body = message.get("body")
+    if not isinstance(body, dict):
+        return {}
+    raw = body.get("content", "{}")
     if isinstance(raw, dict):
         return raw
     try:
@@ -36,6 +39,21 @@ def message_content(message: dict) -> dict:
         return value if isinstance(value, dict) else {}
     except (TypeError, json.JSONDecodeError):
         return {}
+
+
+def validated_message_timestamp(message: dict) -> int:
+    """Reject malformed source records before they can affect the watermark."""
+    if not str(message.get("message_id", "")).strip():
+        raise ValueError("Feishu message omitted message_id")
+    if not str(message.get("chat_id", "")).strip():
+        raise ValueError("Feishu message omitted chat_id")
+    try:
+        timestamp = int(message["create_time"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError("Feishu message has invalid create_time") from exc
+    if timestamp <= 0:
+        raise ValueError("Feishu message has non-positive create_time")
+    return timestamp
 
 
 def main() -> int:
@@ -65,7 +83,11 @@ def main() -> int:
 
     new_count = 0
     route_counts: dict[str, int] = {}
-    for message in sorted(messages, key=lambda m: int(m.get("create_time", "0"))):
+    # Validate the entire batch before mutating local state. A malformed item
+    # must not be silently skipped while the watermark advances past it.
+    for message in messages:
+        validated_message_timestamp(message)
+    for message in sorted(messages, key=validated_message_timestamp):
         sender = message.get("sender") or {}
         if sender.get("sender_type") != "user":
             continue
@@ -77,7 +99,7 @@ def main() -> int:
             state,
             chat_id,
             str(message["message_id"]),
-            str(message.get("create_time", "0")),
+            str(validated_message_timestamp(message)),
             envelope,
             source={
                 "message_id": str(message.get("message_id", "")),

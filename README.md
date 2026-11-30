@@ -30,13 +30,15 @@
 
 本仓库不保存教材原文、PDF、译文、MinerU 解析结果或其他教材内容，也不得提交真实飞书消息、个人信息、签名下载链接、Token、App Secret 或 API Key。
 
-运行凭证应使用 GitHub Actions Secrets。日志只记录任务 ID、处理阶段、耗时和脱敏错误信息，不记录消息正文、附件内容或凭证。
+运行凭证使用 GitHub Actions Secrets。日志只记录任务 ID、处理阶段、耗时和脱敏错误信息，不记录消息正文、附件内容或凭证。
 
-## 当前阶段
+## 当前实现状态
 
-目前完成仓库初始化和架构/协议草案。尚未接入飞书 API，尚未调用任何 Runner，尚未配置 Secrets，也未进行端到端测试。
-
-在确认飞书事件订阅方式、附件下载流程、旧 Runner 和新教材 Runner 的实际触发接口之前，不实现猜测性的分发代码。
+- 架构、任务协议和 ChatGPT 章节译文交接协议：已有文档基线。
+- `gateway-poller-foundation` 分支：新增手动只读飞书预检脚本与 workflow。
+- 预检 workflow：尚未配置 Gateway 仓库 Secrets，尚未实际运行。
+- 统一轮询、消息分类/去重、双 Runner 分发和飞书状态回传：尚未实现。
+- 生产飞书入口仍由旧 `pipeline-runner` 的现有工作流承担；本仓库当前没有 schedule，不会与它争抢消息。
 
 ## 文档
 
@@ -44,3 +46,4 @@
 - [任务协议（草案）](docs/TASK-PROTOCOL.md)
 - [ChatGPT 章节译文交接协议](docs/CHATGPT-TRANSLATION-HANDOFF.md)
 - [部署与 Secrets 配置](docs/DEPLOYMENT.md)
+- [Gateway 入口预检与上线门槛](docs/GATEWAY-PREFLIGHT.md)

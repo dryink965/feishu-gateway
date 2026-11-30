@@ -3,6 +3,8 @@ name: Feishu gateway preflight
 # Read-only validation only. This workflow does not poll continuously and does
 # not compete with the current production poller in pipeline-runner.
 on:
+  push:
+    branches: [gateway-poller-foundation]
   workflow_dispatch:
 
 permissions:

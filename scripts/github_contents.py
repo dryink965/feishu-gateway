@@ -65,9 +65,10 @@ class GitHubContents:
             raise ContentsAPIError("GitHub state root must be a JSON object")
         return value, str(data["sha"])
 
-    def write_json(self, path: str, value: dict[str, Any], *, expected_sha: str | None) -> str:
+    def write_json(self, path: str, value: dict[str, Any], *, expected_sha: str | None,
+                   message: str = "ci: update Feishu Gateway inbox state [skip ci]") -> str:
         payload = {
-            "message": "ci: update Feishu Gateway inbox state [skip ci]",
+            "message": message,
             "content": base64.b64encode(
                 (json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
             ).decode("ascii"),

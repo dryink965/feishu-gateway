@@ -42,7 +42,8 @@ class FeishuPaginationTests(unittest.TestCase):
             return FakeResponse({"code": 0, "data": {"items": [], "has_more": True, "page_token": f"p{len(calls)}"}})
         client = FeishuClient("id", "secret", opener=opener)
         client.token = "token"
-        client.list_messages("chat", max_pages=3)
+        with self.assertRaises(FeishuAPIError):
+            client.list_messages("chat", max_pages=3)
         self.assertEqual(len(calls), 3)
 
     def test_repeated_page_token_fails_closed(self):

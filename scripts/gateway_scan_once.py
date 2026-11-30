@@ -11,15 +11,20 @@ import json
 import os
 from pathlib import Path
 
-from classify_message import classify
-from feishu_api import FeishuClient
-from gateway_state import (
-    advance_watermark,
-    empty_state,
-    feishu_start_time_seconds,
-    record_message,
-)
-from github_contents import GitHubContents
+try:  # package import for tests
+    from .classify_message import classify
+    from .feishu_api import FeishuClient
+    from .gateway_state import (
+        advance_watermark, empty_state, feishu_start_time_seconds, record_message,
+    )
+    from .github_contents import GitHubContents
+except ImportError:  # direct script execution in GitHub Actions
+    from classify_message import classify
+    from feishu_api import FeishuClient
+    from gateway_state import (
+        advance_watermark, empty_state, feishu_start_time_seconds, record_message,
+    )
+    from github_contents import GitHubContents
 
 PRIVATE_REPO = "dryink965/textbook-translation-automation"
 STATE_BRANCH = "book-inbox"
